@@ -1,0 +1,187 @@
+import java.util.*;
+
+class Process {
+    int pid, AT, BT, RT, PR, CT, WT, TAT;
+    boolean done = false;
+
+    Process(int pid, int AT, int BT, int PR) {
+        this.pid = pid;
+        this.AT = AT;
+        this.BT = BT;
+        this.RT = BT;
+        this.PR = PR;
+    }
+}
+
+public class CPU_Scheduling {
+    static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        System.out.print("Enter number of processes: ");
+        int n = sc.nextInt();
+        Process[] p = new Process[n];
+
+        for (int i = 0; i < n; i++) {
+            System.out.println("\nProcess " + (i + 1));
+            System.out.print("AT: "); int at = sc.nextInt();
+            System.out.print("BT: "); int bt = sc.nextInt();
+            System.out.print("PR (lower = higher): "); int pr = sc.nextInt();
+            p[i] = new Process(i + 1, at, bt, pr);
+        }
+
+        fcfs(copy(p));
+        sjfNon(copy(p));
+        sjfPre(copy(p));
+        prNon(copy(p));
+        rr(copy(p));
+    }
+
+    static void fcfs(Process[] p) {
+        Arrays.sort(p, Comparator.comparingInt(a -> a.AT));
+        int t = 0;
+        for (int i = 0; i < p.length; i++) {
+            if (t < p[i].AT) t = p[i].AT;
+            p[i].CT = t + p[i].BT;
+            p[i].TAT = p[i].CT - p[i].AT;
+            p[i].WT = p[i].TAT - p[i].BT;
+            t = p[i].CT;
+        }
+        show(p, "FCFS");
+    }
+
+    static void sjfNon(Process[] p) {
+        int n = p.length, done = 0, t = 0;
+        Arrays.sort(p, Comparator.comparingInt(a -> a.AT));
+
+        while (done < n) {
+            Process s = null;
+            for (int i = 0; i < n; i++) {
+                if (!p[i].done && p[i].AT <= t) {
+                    if (s == null || p[i].BT < s.BT)
+                        s = p[i];
+                }
+            }
+            if (s == null) { t++; continue; }
+            s.CT = t + s.BT;
+            s.TAT = s.CT - s.AT;
+            s.WT = s.TAT - s.BT;
+            s.done = true;
+            done++; t = s.CT;
+        }
+        show(p, "SJF (Non-Preemptive)");
+    }
+
+    static void sjfPre(Process[] p) {
+        int n = p.length, done = 0, t = 0;
+
+        while (done < n) {
+            Process s = null;
+            for (int i = 0; i < n; i++) {
+                if (!p[i].done && p[i].AT <= t) {
+                    if (s == null || p[i].RT < s.RT)
+                        s = p[i];
+                }
+            }
+            if (s == null) { t++; continue; }
+            s.RT--; t++;
+            if (s.RT == 0) {
+                s.done = true;
+                s.CT = t;
+                s.TAT = s.CT - s.AT;
+                s.WT = s.TAT - s.BT;
+                done++;
+            }
+        }
+        show(p, "SJF (Preemptive)");
+    }
+
+    static void prNon(Process[] p) {
+        int n = p.length, done = 0, t = 0;
+        Arrays.sort(p, Comparator.comparingInt(a -> a.AT));
+
+        while (done < n) {
+            Process h = null;
+            for (int i = 0; i < n; i++) {
+                if (!p[i].done && p[i].AT <= t) {
+                    if (h == null || p[i].PR < h.PR)
+                        h = p[i];
+                }
+            }
+            if (h == null) { t++; continue; }
+            h.CT = t + h.BT;
+            h.TAT = h.CT - h.AT;
+            h.WT = h.TAT - h.BT;
+            h.done = true;
+            done++; t = h.CT;
+        }
+        show(p, "Priority (Non-Preemptive)");
+    }
+    static void rr(Process[] p) {
+        System.out.print("\nEnter Time Quantum: ");
+        int tq = sc.nextInt();
+        int t = 0;
+        Queue<Process> q = new LinkedList<>(Arrays.asList(p));
+
+        System.out.println("\nGantt Chart:");
+        System.out.print(t);
+
+        while (!q.isEmpty()) {
+            Process x = q.poll();
+            if (x.RT > tq) {
+                t += tq;
+                x.RT -= tq;
+                q.add(x);
+            } else if (x.RT > 0) {
+                t += x.RT;
+                x.RT = 0;
+                x.CT = t;
+                x.TAT = x.CT - x.AT;
+                x.WT = x.TAT - x.BT;
+            }
+            System.out.print(" | P" + x.pid + " | " + t);
+        }
+
+        show(p, "Round Robin (TQ = " + tq + ")");
+    }
+
+    static void show(Process[] p, String name) {
+        System.out.println("\n\n--- " + name + " ---");
+        System.out.println("PID\tAT\tBT\tPR\tCT\tTAT\tWT");
+        double ttat = 0, twt = 0;
+        for (int i = 0; i < p.length; i++) {
+            System.out.printf("P%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+                    p[i].pid, p[i].AT, p[i].BT, p[i].PR,
+                    p[i].CT, p[i].TAT, p[i].WT);
+            ttat += p[i].TAT;
+            twt += p[i].WT;
+        }
+        System.out.printf("Avg TAT = %.2f\nAvg WT  = %.2f\n", ttat / p.length, twt / p.length);
+    }
+
+    static Process[] copy(Process[] p) {
+        Process[] np = new Process[p.length];
+        for (int i = 0; i < p.length; i++)
+            np[i] = new Process(p[i].pid, p[i].AT, p[i].BT, p[i].PR);
+        return np;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+5 process
+
+0 5 2
+1 3 1
+2 8 4
+3 6 3
+4 2 5
+

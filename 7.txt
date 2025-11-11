@@ -1,0 +1,174 @@
+import java.util.*;
+
+public class PageReplacementAll {
+    static Scanner sc = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        System.out.print("Enter number of frames: ");
+        int frames = sc.nextInt();
+
+        System.out.print("Enter length of reference string: ");
+        int n = sc.nextInt();
+
+        int[] pages = new int[n];
+        System.out.println("Enter reference string:");
+        for (int i = 0; i < n; i++) {
+            pages[i] = sc.nextInt();
+        }
+
+            fifo(pages, frames);
+            //lru(pages, frames);
+            //optimal(pages, frames);
+    }     
+
+    static void fifo(int[] pages, int f) {
+        int[] frames = new int[f];
+        Arrays.fill(frames, -1);
+        int ptr = 0, faults = 0;
+
+        System.out.println("\nPage\tFrames\t\tStatus");
+        for (int page : pages) {
+            boolean hit = false;
+            for (int x : frames) {
+                if (x == page) { hit = true; break; }
+            }
+
+            if (!hit) {
+                frames[ptr] = page;
+                ptr = (ptr + 1) % f;
+                faults++;
+            }
+
+            System.out.print(page + "\t");
+            printFrames(frames);
+            System.out.println(hit ? "Hit" : "Fault");
+        }
+
+        printStats(pages.length, faults, "FIFO");
+    }
+
+    static void lru(int[] pages, int f) {
+        int[] frames = new int[f];
+        int[] lastUsed = new int[f];
+        Arrays.fill(frames, -1);
+        int faults = 0;
+
+        System.out.println("\nPage\tFrames\t\tStatus");
+        for (int i = 0; i < pages.length; i++) {
+            int page = pages[i];
+            boolean hit = false;
+
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == page) {
+                    hit = true;
+                    lastUsed[j] = i;
+                    break;
+                }
+            }
+
+            if (!hit) {
+                int idx = -1, minUse = Integer.MAX_VALUE;
+                for (int j = 0; j < f; j++) {
+                    if (frames[j] == -1) { idx = j; break; }
+                    if (lastUsed[j] < minUse) {
+                        minUse = lastUsed[j];
+                        idx = j;
+                    }
+                }
+                frames[idx] = page;
+                lastUsed[idx] = i;
+                faults++;
+            }
+
+            System.out.print(page + "\t");
+            printFrames(frames);
+            System.out.println(hit ? "Hit" : "Fault");
+        }
+
+        printStats(pages.length, faults, "LRU");
+    }
+
+    static void optimal(int[] pages, int f) {
+        int[] frames = new int[f];
+        Arrays.fill(frames, -1);
+        int faults = 0;
+
+        System.out.println("\nPage\tFrames\t\tStatus");
+        for (int i = 0; i < pages.length; i++) {
+            int page = pages[i];
+            boolean hit = false;
+
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == page) { hit = true; break; }
+            }
+
+            if (!hit) {
+                int replace = -1, farthest = -1;
+                for (int j = 0; j < f; j++) {
+                    if (frames[j] == -1) { replace = j; break; }
+
+                    int nextUse = 200; 
+                    for (int k = i + 1; k < pages.length; k++) {
+                        if (frames[j] == pages[k]) {
+                            nextUse = k;
+                            break;
+                        }
+                    }
+
+                    if (nextUse > farthest) {
+                        farthest = nextUse;
+                        replace = j;
+                    }
+                }
+
+                frames[replace] = page;
+                faults++;
+            }
+
+            System.out.print(page + "\t");
+            printFrames(frames);
+            System.out.println(hit ? "Hit" : "Fault");
+        }
+
+        printStats(pages.length, faults, "Optimal");
+    }
+
+    static void printFrames(int[] frames) {
+        for (int f : frames) {
+            if (f == -1) System.out.print("- ");
+            else System.out.print(f + " ");
+        }
+        System.out.print("\t");
+    }
+
+    static void printStats(int total, int faults, String algo) {
+        int hits = total - faults;
+        System.out.println("\n--- " + algo + " Summary ---");
+        System.out.println("Total Pages: " + total);
+        System.out.println("Page Faults: " + faults);
+        System.out.println("Page Hits: " + hits);
+        System.out.printf("Page Fault Ratio: %.2f\n", (double) faults / total);
+        System.out.printf("Hit Ratio: %.2f\n", (double) hits / total);
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Enter number of frames: 3
+Enter length of reference string: 6
+Enter reference string:
+1 2 3 2 4 1

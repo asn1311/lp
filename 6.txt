@@ -1,0 +1,129 @@
+import java.util.*;
+
+public class MemoryAllocation {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter number of memory blocks: ");
+        int m = sc.nextInt();
+        int[] block = new int[m];
+        System.out.println("Enter sizes of blocks:");
+        for (int i = 0; i < m; i++) block[i] = sc.nextInt();
+
+        System.out.print("\nEnter number of processes: ");
+        int n = sc.nextInt();
+        int[] process = new int[n];
+        System.out.println("Enter sizes of processes:");
+        for (int i = 0; i < n; i++) process[i] = sc.nextInt();
+
+            firstFit(block.clone(), process);
+            //bestFit(block.clone(), process);
+            //worstFit(block.clone(), process);
+            //nextFit(block.clone(), process);
+  
+        
+    }
+
+    static void firstFit(int[] block, int[] process) {
+        System.out.println("\n--- FIRST FIT ---");
+        for (int i = 0; i < process.length; i++) {
+            boolean allocated = false;
+            for (int j = 0; j < block.length; j++) {
+                if (block[j] >= process[i]) {
+                    System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Block of " + block[j]);
+                    block[j] -= process[i];
+                    allocated = true;
+                    break;
+                }
+            }
+            if (!allocated)
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Not Allocated");
+        }
+    }
+
+    static void bestFit(int[] block, int[] process) {
+        System.out.println("\n--- BEST FIT ---");
+
+        Arrays.sort(block);
+        Arrays.sort(process); 
+
+        for (int i = 0; i < process.length; i++) {
+            int bestIdx = -1;
+            for (int j = 0; j < block.length; j++) {
+                if (block[j] >= process[i]) {
+                    if (bestIdx == -1 || block[j] < block[bestIdx])
+                        bestIdx = j;
+                }
+            }
+            if (bestIdx != -1) {
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Block of " + block[bestIdx]);
+                block[bestIdx] -= process[i];
+            } else {
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Not Allocated");
+            }
+        }
+    }
+
+
+    static void worstFit(int[] block, int[] process) {
+        System.out.println("\n--- WORST FIT ---");
+        Arrays.sort(block);
+        for (int i = 0; i < block.length / 2; i++) {
+            int temp = block[i];
+            block[i] = block[block.length - 1 - i];
+            block[block.length - 1 - i] = temp;
+        }
+
+        Arrays.sort(process);
+
+        for (int i = 0; i < process.length; i++) {
+            int worstIdx = -1;
+            for (int j = 0; j < block.length; j++) {
+                if (block[j] >= process[i]) {
+                    if (worstIdx == -1 || block[j] > block[worstIdx])
+                        worstIdx = j;
+                }
+            }
+            if (worstIdx != -1) {
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Block of " + block[worstIdx]);
+                block[worstIdx] -= process[i];
+            } else {
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Not Allocated");
+            }
+        }
+    }
+
+    static void nextFit(int[] block, int[] process) {
+        System.out.println("\n--- NEXT FIT ---");
+        int m = block.length;
+        int pos = 0;
+
+        for (int i = 0; i < process.length; i++) {
+            boolean allocated = false;
+            int count = 0;
+            while (count < m) {
+                if (block[pos] >= process[i]) {
+                    System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Block of " + block[pos]);
+                    block[pos] -= process[i];
+                    allocated = true;
+                    break;
+                }
+                pos = (pos + 1) % m; // Circular move
+                count++;
+            }
+            if (!allocated)
+                System.out.println("Process " + (i + 1) + " (" + process[i] + ") -> Not Allocated");
+        }
+    }
+}
+
+
+
+
+Enter number of memory blocks: 5
+Enter sizes of blocks:
+100 500 200 300 600
+
+Enter number of processes: 4
+Enter sizes of processes:
+212 417 112 426
